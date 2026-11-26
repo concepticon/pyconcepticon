@@ -3,14 +3,13 @@ Helpers called from concepticon commands.
 """
 import pathlib
 import argparse
-from typing import Union
 
 from clldutils.clilib import ParserError
 
 from pyconcepticon.models import Conceptlist
 
 
-def readme(outdir, text: Union[str, list[str]]):
+def readme(outdir, text: str | list[str]):
     """Write text to a README in outdir."""
     outdir.joinpath("README.md").write_text(
         "\n".join(text) if isinstance(text, list) else text, encoding="utf8")
@@ -44,7 +43,7 @@ def add_conceptlist(parser, multiple=False):
 def get_conceptlist(
         args: argparse.Namespace,
         path_only: bool = False,
-) -> Union[Union[pathlib.Path, Conceptlist], list[Union[pathlib.Path, Conceptlist]]]:
+) -> pathlib.Path | Conceptlist | list[pathlib.Path | Conceptlist]:
     """Get conceptlist(s) as specified in args."""
     if isinstance(args.conceptlist, list):
         return [_get_conceptlist(cl, args, path_only=path_only) for cl in args.conceptlist]
@@ -66,8 +65,7 @@ def _get_conceptlist(cl, args, path_only=False):
             p = args.repos.data_path('conceptlists', name)
             if p.exists():
                 return p
-        else:
-            if cl.name in args.repos.conceptlists:
-                return args.repos.conceptlists[cl.name]
+        elif cl.name in args.repos.conceptlists:
+            return args.repos.conceptlists[cl.name]
 
     raise ParserError(f"no conceptlist {cl} found")

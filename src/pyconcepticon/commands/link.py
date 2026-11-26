@@ -6,7 +6,7 @@ Notes
 If either CONCEPTICON_GLOSS or CONCEPTICON_ID is given in the list, the other is added.
 """
 import dataclasses
-from typing import Optional, get_args, Literal
+from typing import get_args, Literal
 from collections.abc import Iterable
 
 from pyconcepticon.models import Conceptset
@@ -38,9 +38,9 @@ class LinkCol:
 @dataclasses.dataclass
 class ColIndex:
     """Bag to store indices of certain columns in the rows of a conceptlist."""
-    cid: Optional[int] = None
-    cgloss: Optional[int] = None
-    number: Optional[int] = None
+    cid: int | None = None
+    cgloss: int | None = None
+    number: int | None = None
 
 
 class Linker:  # pylint: disable=R0903
@@ -54,7 +54,7 @@ class Linker:  # pylint: disable=R0903
             # maps GLOSS to ID
         }
         self.col_index: ColIndex = ColIndex()
-        self.link_col: Optional[LinkCol] = None
+        self.link_col: LinkCol | None = None
 
     def _header_row(self, row: RowType) -> RowType:
         assert any(col in row for col in get_args(LinkColType))

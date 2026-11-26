@@ -7,8 +7,8 @@ import pathlib
 import operator
 import functools
 import collections
-from collections.abc import Sequence, Iterable
-from typing import Any, Union, TypeVar, Callable
+from collections.abc import Sequence, Iterable, Callable
+from typing import Any, TypeVar
 
 from csvw import dsv
 
@@ -17,7 +17,7 @@ __all__ = [
     'ConceptlistWithNetworksWriter']
 
 T = TypeVar('T')
-PathType = Union[str, pathlib.Path]
+PathType = str | pathlib.Path
 
 REPOS_PATH = pathlib.Path(__file__).parent.parent
 PKG_PATH = pathlib.Path(__file__).parent
@@ -53,7 +53,7 @@ def to_dict(
     return res
 
 
-def read_dicts(fname: PathType, schema=None, **kw) -> list[dict[str, Union[str, int, float]]]:
+def read_dicts(fname: PathType, schema=None, **kw) -> list[dict[str, str | int | float]]:
     """Read TSV rows a lightly typed dicts."""
     kw['dicts'] = True
     kw.setdefault('delimiter', '\t')

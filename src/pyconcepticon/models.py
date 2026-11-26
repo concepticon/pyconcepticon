@@ -9,7 +9,7 @@ import functools
 import collections
 from collections.abc import Generator, Sequence
 import dataclasses
-from typing import Optional, Any, Union
+from typing import Any, Self
 
 import csvw
 from clldutils.jsonlib import load
@@ -22,7 +22,7 @@ __all__ = [
     'Languoid', 'Concept', 'Conceptlist', 'ConceptRelations', 'Conceptset',
     'REF_PATTERN', 'MD_SUFFIX']
 
-RelationsType = dict[str, dict[str, Union[str, set[str]]]]
+RelationsType = dict[str, dict[str, str | set[str]]]
 
 CONCEPTLIST_ID_PATTERN = re.compile(
     '(?P<author>[A-Za-z]+)-(?P<year>[0-9]+)-(?P<items>[0-9]+)(?P<letter>[a-z]?)$')
@@ -32,6 +32,7 @@ warnings.filterwarnings('ignore', category=UserWarning, module='csvw.metadata')
 # Conceptlist columns which are assumed to contain concept network information:
 # Keys are column names, values are booleans indicating whether the edges are directed or not.
 CONCEPT_NETWORK_COLUMNS = {c + '_CONCEPTS': c != 'LINKED' for c in ["TARGET", "SOURCE", "LINKED"]}
+MAXLEN_EXPECTED_AUTHORNAME = 200
 
 
 @dataclasses.dataclass
@@ -57,7 +58,7 @@ class Bag:
         return [n for n in cls.fieldnames() if not n.startswith('_')]
 
 
-def valid_key(instance: object, attribute: str, value: Union[str, list[str], tuple[str]]):
+def valid_key(instance: object, attribute: str, value: str | list[str] | tuple[str]):
     """Raises ValueError on invalid value."""
     vocabulary = None
     if hasattr(instance._api, 'vocabularies'):  # pylint: disable=W0212
@@ -90,7 +91,7 @@ class Conceptset(Bag):
         return bool(self.replacement_id)
 
     @property
-    def replacement(self) -> Optional['Conceptset']:
+    def replacement(self) -> Self | None:
         """The conceptset that replaces self - or None."""
         if self._api and self.replacement_id:
             return self._api.conceptsets[self.replacement_id]
@@ -183,10 +184,10 @@ class Concept(Bag):  # pylint: disable=R0902
     """Concepts are the items in conceptlists."""
     id: str
     number: str
-    concepticon_id: Optional[str] = None
-    concepticon_gloss: Optional[str] = None
-    gloss: Optional[str] = None
-    english: Optional[str] = None
+    concepticon_id: str | None = None
+    concepticon_gloss: str | None = None
+    gloss: str | None = None
+    english: str | None = None
     attributes: dict = dataclasses.field(default_factory=dict)
     _list: Any = None
 
@@ -240,15 +241,15 @@ class Conceptlist(Bag):  # pylint: disable=R0902
     year: int
     list_suffix: str
     items: int
-    tags: Union[str, list[str]]
-    source_language: Union[str, list[str]]
+    tags: str | list[str]
+    source_language: str | list[str]
     target_language: str
     url: str
-    refs: Union[str, list[str]]
-    pdf: Union[str, list[str]]
+    refs: str | list[str]
+    pdf: str | list[str]
     note: str
     pages: str
-    alias: Union[str, list[str]]
+    alias: str | list[str]
     local: bool = False
 
     def __post_init__(self):
@@ -258,7 +259,8 @@ class Conceptlist(Bag):  # pylint: disable=R0902
 
         if self.author.count(',') > 1 and (not any(s in self.author for s in [' and ', ' AND '])):
             raise ValueError(f'invalid format for multiple authors: {self.author}')
-        if any(len(s) > 200 for s in re.split(r'\s+(?:and|AND)\s+', self.author)):
+        if any(len(s) > MAXLEN_EXPECTED_AUTHORNAME
+               for s in re.split(r'\s+(?:and|AND)\s+', self.author)):
             raise ValueError(f'suspiciously long author name in {self.author}')
 
         self.year = int(self.year)

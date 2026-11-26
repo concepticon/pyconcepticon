@@ -2,7 +2,7 @@
 API to curate and access Concepticon data.
 """
 import re
-from typing import Any, Optional, Union, TypedDict, Literal
+from typing import Any, TypedDict, Literal
 import pathlib
 import warnings
 import functools
@@ -27,7 +27,7 @@ from pyconcepticon.util import read_dicts, lowercase, to_dict, BIB_PATTERN
 
 assert MD_SUFFIX and Concept
 Editor = collections.namedtuple('Editor', ['name', 'start', 'end'])
-PathType = Union[str, pathlib.Path]
+PathType = str | pathlib.Path
 ResourceType = Literal["Concept", "Conceptset", "Conceptlist"]
 
 
@@ -55,7 +55,7 @@ class Concepticon(API):
         'publisher.contact': 'concepticon@eva.mpg.de',
     }
 
-    def __init__(self, repos: Optional[PathType] = None):
+    def __init__(self, repos: PathType | None = None):
         """
         :param repos: Path to a clone or source dump of concepticon-data.
         """
@@ -140,7 +140,7 @@ class Concepticon(API):
             for d in read_dicts(self.data_path('concepticon.tsv')))
 
     @functools.cached_property
-    def conceptlists_dicts(self) -> list[dict[str, Union[str, int, float]]]:
+    def conceptlists_dicts(self) -> list[dict[str, str | int | float]]:
         """Read items in conceptlists.tsv into dicts."""
         return read_dicts(self.data_path('conceptlists.tsv'))
 
@@ -180,8 +180,8 @@ class Concepticon(API):
     def _get_map_for_language(
             self,
             language,
-            otherlist: Optional[PathType] = None,
-    ) -> list[Union[tuple[str, str], tuple[str, str, str]]]:
+            otherlist: PathType | None = None,
+    ) -> list[tuple[str, str] | tuple[str, str, str]]:
         if (language, otherlist) not in self._to_mapping:
             if otherlist is not None:
                 to = []
@@ -193,13 +193,13 @@ class Concepticon(API):
             self._to_mapping[(language, otherlist)] = to
         return self._to_mapping[(language, otherlist)]
 
-    def map(self,  # pylint: disable=R0913,R0917
+    def map(self,  # noqa: PLR0913,PLR0917
             clist,
             otherlist=None,
             out=None,
             full_search: bool = False,
-            similarity_level: Optional[Union[Similarity, int]] = Similarity.SAME_LONGEST,
-            language: Optional[Union[GlossLanguage, str]] = GlossLanguage.ENGLISH,
+            similarity_level: Similarity | int | None = Similarity.SAME_LONGEST,
+            language: GlossLanguage | str | None = GlossLanguage.ENGLISH,
             skip_multiple: bool = False):
         """Map items in a conceptlist to concepticon."""
         map_list(
@@ -214,7 +214,7 @@ class Concepticon(API):
             ),
         )
 
-    def lookup(  # pylint: disable=R0913,R0917
+    def lookup(  # noqa: PLR0913,PLR0917
             self,
             entries: Iterable[str],
             full_search: bool = False,
@@ -241,7 +241,7 @@ class Concepticon(API):
                 (e, to[m][0], to[m][1].split("///")[0], mapping.similarity)
                 for m in mapping.to_keys}
 
-    def check(self, *clids) -> bool:
+    def check(self, *clids) -> bool:  # noqa: C901
         """Returns the success of the checks."""
         assert self.retirements
         print(f'testing {len(clids) if clids else len(self.conceptlists)} concept lists')
@@ -328,7 +328,7 @@ class Checker:
         for msg, name, line in self.errors:
             print(self._msg('error', msg, name, line))
 
-    def check_conceptlists(self, clids: Optional[Union[Container[str], Iterable[str]]] = None):
+    def check_conceptlists(self, clids: Container[str] | Iterable[str] | None = None):
         """Make sure Conceptlist objects can be instantiated."""
         for i, d in enumerate(self.api.conceptlists_dicts, start=1):
             if (not clids) or d['ID'] in clids:
@@ -404,7 +404,7 @@ class Checker:
             cols_in_md[col.name] = cnames
         return cols_in_md
 
-    def _check_concept(  # pylint: disable=R0912
+    def _check_concept(  # noqa: PLR0912,C901
             self,
             concept: Concept,
             i: int,
@@ -470,10 +470,7 @@ class Checker:
             self.error(str(e), cl.id)
             raise
 
-    def check_conceptsets(self, broken_cls):
-        """
-        Determine deprecated conceptsets and make sure they are not referenced anymore.
-        """
+    def _get_sameas_partitions(self) -> dict[str, set[str]]:
         # We partition conceptsets via the "sameas" relation ...
         sameas: dict[str, set[str]] = {}
         # ... and also check for duplicate glosses.
@@ -490,6 +487,14 @@ class Checker:
                             break
                     else:
                         sameas[cs.gloss] = {cs.id, target}
+        return sameas
+
+    def check_conceptsets(self, broken_cls):
+        """
+        Determine deprecated conceptsets and make sure they are not referenced anymore.
+        """
+        # We partition conceptsets via the "sameas" relation ...
+        sameas = self._get_sameas_partitions()
 
         # Conceptsets marked as "sameas" some other conceptset are considered deprecated
         # (except for the "earliest" conceptset among the same).

@@ -6,9 +6,9 @@ import enum
 import functools
 import itertools
 import collections
-from collections.abc import Iterable, Generator
+from collections.abc import Iterable, Generator, Callable
 import dataclasses
-from typing import Union, Literal, Callable, Any, Optional, get_args
+from typing import Literal, Any, get_args, Self
 
 from .util import read_dicts, UnicodeWriter
 
@@ -44,7 +44,7 @@ class Similarity(enum.IntEnum):
     DIFFERENT = 100
 
     @classmethod
-    def from_int(cls, n: int = 5) -> Optional['Similarity']:
+    def from_int(cls, n: int = 5) -> Self | None:
         """Get the enum symbol from its name."""
         if isinstance(n, cls):
             return n
@@ -68,7 +68,7 @@ class GlossLanguage(enum.StrEnum):
     ITALIAN = 'it'
 
     @classmethod
-    def from_string(cls, s: str = 'en') -> Optional['GlossLanguage']:
+    def from_string(cls, s: str = 'en') -> Self | None:
         """Get the enum symbol from its name."""
         if isinstance(s, cls):
             return s
@@ -78,7 +78,7 @@ class GlossLanguage(enum.StrEnum):
         return None  # pragma: no cover
 
 
-LanguageType = Union[str, GlossLanguage]
+LanguageType = str | GlossLanguage
 
 
 @dataclasses.dataclass
@@ -98,7 +98,7 @@ class Gloss:  # pylint: disable=too-many-instance-attributes
     comment_end: str = ''
     # the part of speech, in case this was specificied by a preceding "the" or a
     # preceding "to" in the mainpart of the string:
-    pos: Optional[Pos] = None
+    pos: Pos | None = None
     # the prefix, that is, words, like, eg. "be", "in", which may precede the main
     # gloss in concept lists, as in "be quiet":
     prefix: str = ''
@@ -119,7 +119,7 @@ class Gloss:  # pylint: disable=too-many-instance-attributes
             else:
                 self.pos = None
 
-    def similarity(self, other) -> Similarity:  # pylint: disable=R0911
+    def similarity(self, other) -> Similarity:  # noqa: PLR0911
         """Compute similarity between two glosses."""
         same_pos = self.pos and self.pos == other.pos
         # first-order-match: identical glosses
@@ -128,7 +128,7 @@ class Gloss:  # pylint: disable=too-many-instance-attributes
                 return Similarity.SAME
             return Similarity.SAME_DIFFERENT_POS
         # second-order match: identical main-parts
-        if self.main == other.gloss or self.gloss == other.main or self.main == other.main:
+        if self.main == other.gloss or other.main in (self.gloss, self.main):
             # best match if pos matches
             if same_pos:
                 return Similarity.SAME_MAIN
@@ -210,7 +210,7 @@ class ParseSpec:
     @classmethod
     def for_language(
             cls,
-            language: Optional[Union[str, GlossLanguage]] = GlossLanguage.ENGLISH,
+            language: str | GlossLanguage | None = GlossLanguage.ENGLISH,
     ) -> 'ParseSpec':
         """Get a ParseSpec, optionally tuned to a particular gloss language."""
         if isinstance(language, str):
@@ -267,8 +267,8 @@ class ParseSpec:
             self,
             full_gloss,
             constituent,
-            gpos: Optional[Pos] = None,
-    ) -> tuple[Optional[Gloss], Optional[Pos]]:
+            gpos: Pos | None = None,
+    ) -> tuple[Gloss | None, Pos | None]:
         """Parse a gloss constituent into a proper Gloss or part-of-speech information."""
         gloss = Gloss(gloss=full_gloss)
         mainpart = self._strip_comments(constituent, gloss)
@@ -277,9 +277,8 @@ class ParseSpec:
         # search for pos-markers
         if gpos:
             gloss.pos = gpos
-        else:
-            if len(mainpart) > 1 and mainpart[0] in self.pos_markers:
-                gpos = gloss.pos = self.pos_markers[mainpart.pop(0)]
+        elif len(mainpart) > 1 and mainpart[0] in self.pos_markers:
+            gpos = gloss.pos = self.pos_markers[mainpart.pop(0)]
 
         # search for strip-off-prefixes
         if len(mainpart) > 1 and mainpart[0] in self.prefixes:
@@ -389,7 +388,7 @@ class Mapping:
     Items of a conceptlist can be associated with a Mapping, identifying similar items in a
     different list,
     """
-    to_keys: Union[list[int]] = dataclasses.field(default_factory=list)
+    to_keys: list[int] = dataclasses.field(default_factory=list)
     similarity: Similarity = Similarity.DIFFERENT
 
     def sort_keys(self, sortkey: Callable[[int], Any]):
@@ -419,8 +418,8 @@ class GlossMapper:
             key: ListIdentifierType,
             i: int,
             glosses: Iterable[Gloss],
-            pos: Optional[Pos] = None,
-            frequency: Optional[int] = None):
+            pos: Pos | None = None,
+            frequency: int | None = None):
         """Add glosses associated with a concept list item."""
         if pos or frequency:
             for gloss in glosses:
@@ -490,8 +489,8 @@ class GlossMapper:
 def concept_map2(
         from_: Iterable[str],
         to: Iterable[str],
-        freqs: Optional[dict[str, int]] = None,
-        language: Optional[LanguageType] = GlossLanguage.ENGLISH,
+        freqs: dict[str, int] | None = None,
+        language: LanguageType | None = GlossLanguage.ENGLISH,
         **_,
 ) -> MappingDict:
     """
@@ -514,10 +513,10 @@ def concept_map2(
 
 
 def concept_map(
-        from_: Iterable[Union[tuple[str, str, float], str]],
-        to: Iterable[Union[tuple[str, str, float], str]],
+        from_: Iterable[tuple[str, str, float] | str],
+        to: Iterable[tuple[str, str, float] | str],
         similarity_level: Similarity = Similarity.SAME_LONGEST,
-        language: Optional[LanguageType] = GlossLanguage.ENGLISH,
+        language: LanguageType | None = GlossLanguage.ENGLISH,
 ) -> MappingDict:
     """
     Function compares two concept lists and outputs suggestions for mapping.

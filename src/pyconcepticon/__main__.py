@@ -16,7 +16,6 @@ import sys
 import pathlib
 import argparse
 import contextlib
-from typing import Optional
 from collections.abc import Sequence
 
 from clldutils.clilib import register_subcommands, get_parser_and_subparsers, ParserError
@@ -28,11 +27,11 @@ import pyconcepticon.commands
 
 
 def main(  # pylint: disable=C0116
-        args: Optional[Sequence[str]] = None,
+        args: Sequence[str] | None = None,
         catch_all: bool = False,
-        parsed_args: Optional[argparse.Namespace] = None,
-        log: Optional[logging.Logger] = None,
-) -> Optional[int]:
+        parsed_args: argparse.Namespace | None = None,
+        log: logging.Logger | None = None,
+) -> int | None:
     repos = None
     try:
         repos = cldfcatalog.Config.from_file().get_clone('concepticon')

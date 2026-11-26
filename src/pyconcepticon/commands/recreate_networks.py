@@ -5,7 +5,7 @@ import json
 import shutil
 import subprocess
 import dataclasses
-from typing import Any, Union
+from typing import Any
 import collections
 from collections.abc import Sequence, Generator
 
@@ -27,7 +27,7 @@ def register(parser):  # pylint: disable=C0116
 
 
 # A dict represented as sequence of key-value pairs.
-HashableDictType = Sequence[tuple[str, Union[str, int, float, Sequence[Union[str, int, float]]]]]
+HashableDictType = Sequence[tuple[str, str | int | float | Sequence[str | int | float]]]
 # An unordered sequence of HashableDictType.
 ComparableJsonType = set[HashableDictType]
 RowIdColNameType = tuple[str, str]

@@ -14,7 +14,7 @@ import argparse
 import collections
 from collections.abc import Generator
 import dataclasses
-from typing import Optional, Any
+from typing import Any
 
 import termcolor
 from clldutils.clilib import Table, add_format
@@ -59,9 +59,8 @@ class Result(Table):
     def __exit__(self, exc_type, *args):
         if self:  # There are table rows, so render them.
             super().__exit__(exc_type, *args)
-        else:
-            if not exc_type:
-                print(termcolor.colored('OK', color='green'))
+        elif not exc_type:
+            print(termcolor.colored('OK', color='green'))
 
 
 def id_number_gloss(item):  # pylint: disable=C0116
@@ -181,7 +180,7 @@ class Problem:
     line_no: int
     id: str
     number: str
-    gloss: Optional[str] = None
+    gloss: str | None = None
 
 
 def good_graph(items: ItemListType, args: argparse.Namespace):
@@ -195,7 +194,7 @@ def good_graph(items: ItemListType, args: argparse.Namespace):
     for nv in _iter_nodelists(items):
         for node in nv.nodes:
             for itm in ["ID", "NAME"]:
-                if not node.get(itm) or not node.get(itm) in cids[itm]:
+                if not node.get(itm) or node.get(itm) not in cids[itm]:
                     problems.append(
                         Problem(
                             f"Attribute {itm} in column {nv.network_col} not in concept list",

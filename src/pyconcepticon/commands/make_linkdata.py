@@ -51,9 +51,8 @@ def _get_frequencies(api, lang, rep):
                 if lang.iso2 == "en":
                     if row.english:
                         gls = row.english.strip("*$-—+")
-                else:
-                    if lang.name in row.attributes and row.attributes[lang.name]:
-                        gls = row.attributes[lang.name].strip("*$-—+")
+                elif lang.name in row.attributes and row.attributes[lang.name]:
+                    gls = row.attributes[lang.name].strip("*$-—+")
 
                 if gls:
                     out[local_gloss(row.concepticon_gloss, gls), rep[row.concepticon_id]] += 1

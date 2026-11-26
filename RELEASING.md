@@ -6,18 +6,13 @@
 tox -r
 ```
 
-- Make sure flake8 is happy:
+- Make sure ruff is happy:
 ```shell
-flake8 src
-```
-
-- Make sure pylint report a score of 10:
-```shell
-pylint src
+ruff check src
 ```
 
 - Update the version number, by removing the trailing `.dev0` in:
-  - `setup.cfg`
+  - `pyproject.toml`
   - `src/pyconcepticon/__init__.py`
   - `CHANGELOG.md`
 
@@ -33,7 +28,6 @@ git tag -a v<VERSION> -m"<VERSION> release"
 
 - Release to PyPI:
 ```shell
-python setup.py clean --all
 rm dist/*
 python -m build -n
 twine upload dist/*
@@ -47,7 +41,7 @@ git push --tags
 
 - Increment version number and append `.dev0` to the version number for the new development cycle:
   - `src/pyconcepticon/__init__.py`
-  - `setup.cfg`
+  - `pyproject.toml`
 
 - Commit/push the version change:
 ```shell
