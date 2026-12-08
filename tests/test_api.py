@@ -1,5 +1,6 @@
 import pytest
 
+from pyconcepticon.api import Checker, Concepticon
 from pyconcepticon.models import Concept, Conceptlist, Conceptset
 
 
@@ -114,6 +115,57 @@ def test_check(api, capsys):
     out, _ = capsys.readouterr()
     assert 'Duplicate ISO' in out
     assert 'link without label' in out
+
+
+def write_relations(api, *rows):
+    path = api.data_path('conceptrelations.tsv')
+    path.write_text(
+        'SOURCE\tSOURCE_GLOSS\tRELATION\tTARGET\tTARGET_GLOSS\n'
+        + ''.join('\t'.join(row) + '\n' for row in rows), encoding='utf8')
+
+
+@pytest.mark.parametrize('source,target,expected', [
+    (('238', 'SHRIMP'), ('2349', 'SHRIMP'), [
+        'SOURCE 238 has gloss PRAWNS; SHRIMP has ID(s) 2349']),
+    (('238', 'PRAWNS'), ('2349', 'PRAWNS'), [
+        'TARGET 2349 has gloss SHRIMP; PRAWNS has ID(s) 238']),
+    (('238', 'SHRIMP'), ('2349', 'PRAWNS'), [
+        'SOURCE 238 has gloss PRAWNS; SHRIMP has ID(s) 2349',
+        'TARGET 2349 has gloss SHRIMP; PRAWNS has ID(s) 238']),
+    (('238', 'PRAWNS'), ('2349', 'SHRIMP'), []),
+    (('unknown', 'PRAWNS'), ('2349', 'SHRIMP'), ['invalid SOURCE: unknown']),
+    (('238', 'unknown'), ('2349', 'SHRIMP'), ['invalid SOURCE_GLOSS: unknown']),
+    (('unknown', 'unknown'), ('2349', 'SHRIMP'),
+     ['invalid SOURCE: unknown', 'invalid SOURCE_GLOSS: unknown']),
+])
+def test_relation_pairs(tmprepos, source, target, expected):
+    api = Concepticon(tmprepos)
+    write_relations(api, ('238', 'PRAWNS', 'similar', '2349', 'SHRIMP'),
+                    (*source, 'similar', *target))
+    checker = Checker(api)
+    checker.check_relations()
+    assert checker.errors == [(msg, 'conceptrelations', 3) for msg in expected]
+
+
+def test_relation_pairs_duplicate_gloss(tmprepos):
+    api = Concepticon(tmprepos)
+    path = api.data_path('concepticon.tsv')
+    with path.open('a', encoding='utf8') as f:
+        f.write('99999\tSHRIMP\tAnimals\tTest concept.\tPerson/Thing\t\n')
+    write_relations(api, ('99999', 'SHRIMP', 'similar', '2349', 'SHRIMP'),
+                    ('238', 'SHRIMP', 'similar', '2349', 'SHRIMP'))
+    checker = Checker(api)
+    checker.check_relations()
+    assert checker.errors == [
+        ('SOURCE 238 has gloss PRAWNS; SHRIMP has ID(s) 2349, 99999', 'conceptrelations', 3)]
+
+
+def test_relation_pairs_in_check(tmprepos, capsys):
+    api = Concepticon(tmprepos)
+    write_relations(api, ('238', 'PRAWNS', 'similar', '2349', 'PRAWNS'))
+    assert not api.check()
+    assert ('ERROR:conceptrelations:2: TARGET 2349 has gloss SHRIMP; PRAWNS has ID(s) 238'
+            in capsys.readouterr().out)
 
 
 def test_Concepticon(api):
