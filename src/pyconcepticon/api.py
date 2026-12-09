@@ -339,6 +339,10 @@ class Checker:
 
     def check_relations(self):
         """Make sure relations only reference valid objects."""
+        ids_by_gloss = collections.defaultdict(list)
+        for cs in self.api.conceptsets.values():
+            ids_by_gloss[cs.gloss].append(cs.id)
+
         for i, rel in enumerate(self.api.relations.raw):
             for attr, set_ in [
                 ('SOURCE', self.concepticon_ids),
@@ -348,6 +352,15 @@ class Checker:
             ]:
                 if rel[attr] not in set_:  # pragma: no cover
                     self.error(f'invalid {attr}: {rel[attr]}', 'conceptrelations', i + 2)
+
+            for endpoint in ('SOURCE', 'TARGET'):
+                cs = self.api.conceptsets.get(rel[endpoint])
+                gloss = rel[f'{endpoint}_GLOSS']
+                if cs and gloss in ids_by_gloss and cs.gloss != gloss:
+                    self.error(
+                        f'{endpoint} {cs.id} has gloss {cs.gloss}; '
+                        f'{gloss} has ID(s) {", ".join(ids_by_gloss[gloss])}',
+                        'conceptrelations', i + 2)
 
     def check_language_mappings(self):
         """Make sure only valid gloss languages are specified."""

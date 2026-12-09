@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check that source and target IDs match their glosses in concept relations.
 - Dropped compatibility with python < 3.11
 - Run tests on python 3.15
 - Move to pyproject.toml
